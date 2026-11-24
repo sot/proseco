@@ -7,7 +7,7 @@ from chandra_aca import planets
 from chandra_aca.transform import eci_to_radec, radec_to_yagzag, yagzag_to_pixels
 from cheta.comps import ephem_stk
 from cxotime import CxoTime, CxoTimeLike
-from Quaternion import QuatLike
+from Quaternion import Quat, QuatLike
 
 import proseco.characteristics as ACA
 from proseco import characteristics_jupiter
@@ -42,6 +42,52 @@ def date_is_excluded(date: CxoTimeLike) -> bool:
         if exclude_date["start"] <= date_str <= exclude_date["stop"]:
             return True
     return False
+
+
+def jupiter_may_be_on_ccd(
+    date: CxoTimeLike,
+    duration: float | None,
+    att: QuatLike,
+) -> bool:
+    """
+    Quick check whether Jupiter could be on the ACA CCD during an observation.
+
+    This checks whether the Earth-centred direction to Jupiter at the middle of the
+    observation is within ``characteristics_jupiter.quick_check_radius_deg`` (2 deg)
+    of the pointing, which covers Jupiter being on the CCD at any time during the
+    observation. It is fast (no Chandra ephemeris) and is meant to skip
+    ``get_jupiter_position`` for the vast majority of observations that are nowhere
+    near Jupiter.
+
+    Parameters
+    ----------
+    date : CxoTimeLike
+        The start date of the observation (acquisition time).
+    duration : float or None
+        The duration of the observation in seconds. If None, the start date is used.
+    att : Quaternion or Quat-compatible
+        The attitude Quaternion.
+
+    Returns
+    -------
+    bool
+        True if Jupiter is within the radius at the middle of the observation.
+
+    Examples
+    --------
+    >>> from proseco.jupiter import jupiter_may_be_on_ccd
+    >>> jupiter_may_be_on_ccd("2018:001", 10000, [0, 0, 0])
+    False
+    """
+    if duration is None:
+        duration = 0.0
+    att = Quat(att)
+    # Plain float seconds: astropy time arithmetic roughly doubles the cost here.
+    middle_time = CxoTime(date).secs + duration / 2
+    sep = planets.get_planet_angular_sep(
+        "jupiter", ra=att.ra, dec=att.dec, time=middle_time, observer_position="earth"
+    )
+    return bool(sep < characteristics_jupiter.quick_check_radius_deg)
 
 
 def get_jupiter_position(
