@@ -3,10 +3,10 @@ import pytest
 from astropy.table import Table
 from chandra_aca import planets, transform
 from cheta import fetch
-from cxotime import CxoTime
+from cxotime import CxoTime, CxoTimeLike
 from Quaternion import Quat
 
-from proseco import get_aca_catalog, jupiter
+from proseco import characteristics_jupiter, get_aca_catalog, jupiter
 from proseco.characteristics_jupiter import JupiterPositionTable
 from proseco.core import StarsTable
 from proseco.tests.test_common import DARK40, mod_std_info
@@ -433,6 +433,80 @@ def test_jupiter_catalog_no_duration():
     assert len(aca.jupiter) > 0
     for jupiter_col in aca.jupiter["col"]:
         assert np.all(np.abs(aca.guides["col"] - jupiter_col) > 15)
+
+
+def _jupiter_radec_from_earth(date: CxoTimeLike) -> tuple[float, float]:
+    """Earth-centred RA, Dec of Jupiter in degrees at ``date``."""
+    eci = planets.get_planet_eci("jupiter", CxoTime(date).secs)
+    ra, dec = transform.eci_to_radec(eci)
+    return float(ra), float(dec)
+
+
+@pytest.mark.parametrize(
+    "dec_offset_deg, expected",
+    [(0.0, True), (1.0, True), (1.9, True), (2.1, False), (5.0, False)],
+)
+def test_jupiter_may_be_on_ccd(dec_offset_deg, expected):
+    """
+    The quick check passes within 2 deg of Jupiter and fails outside it.
+    """
+    date = "2025:093:12:26:04.000"
+    jupiter_ra, jupiter_dec = _jupiter_radec_from_earth(date)
+    att = Quat([jupiter_ra, jupiter_dec + dec_offset_deg, 0.0])
+    assert characteristics_jupiter.quick_check_radius_deg == 2.0
+    assert jupiter.jupiter_may_be_on_ccd(date, None, att) is expected
+
+
+def test_jupiter_may_be_on_ccd_uses_middle_of_observation():
+    """
+    The quick check uses Jupiter's position at the middle of the observation.
+    """
+    date = "2025:093:12:26:04.000"
+    # Artificially long so Jupiter moves well over the radius by the middle
+    duration = 40 * 86400
+    ra_mid, dec_mid = _jupiter_radec_from_earth(CxoTime(date).secs + duration / 2)
+    start_sep = planets.get_planet_angular_sep(
+        "jupiter", ra_mid, dec_mid, time=CxoTime(date).secs
+    )
+    assert start_sep > characteristics_jupiter.quick_check_radius_deg
+
+    att = Quat([ra_mid, dec_mid, 0.0])
+    assert not jupiter.jupiter_may_be_on_ccd(date, None, att)
+    assert jupiter.jupiter_may_be_on_ccd(date, duration, att)
+
+
+def test_jupiter_on_ccd_without_jupiter_in_target_name():
+    """
+    Jupiter on the CCD is avoided whatever the target name says.
+    """
+    aca = get_aca_catalog(
+        **mod_std_info(
+            date="2025:093:12:26:04.000",
+            att=Quat(q=[-0.43419701, -0.51408310, 0.33920339, 0.65736792]),
+            duration=25000,
+            detector="ACIS-S",
+            target_name="Europa",
+            raise_exc=True,
+        )
+    )
+    assert len(aca.jupiter) > 0
+    for jupiter_col in aca.jupiter["col"]:
+        assert np.all(np.abs(aca.guides["col"] - jupiter_col) > 15)
+
+
+def test_jupiter_in_target_name_far_from_jupiter(monkeypatch):
+    """
+    Far from Jupiter, the full position lookup is skipped even for a Jupiter target.
+    """
+
+    def fail_get_jupiter_position(*args, **kwargs):
+        raise AssertionError("get_jupiter_position should not be called")
+
+    monkeypatch.setattr(jupiter, "get_jupiter_position", fail_get_jupiter_position)
+    aca = get_aca_catalog(
+        **mod_std_info(target_name="Jupiter", duration=10000, raise_exc=True)
+    )
+    assert len(aca.jupiter) == 0
 
 
 def test_jupiter_distribution_check_1():

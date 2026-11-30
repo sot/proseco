@@ -15,6 +15,15 @@ class JupiterPositionTable(Table):
         return cls({"time": [], "row": [], "col": []})
 
 
+# Radius (deg) around the pointing for the quick Earth-based check of whether Jupiter
+# could be on the ACA CCD (jupiter_may_be_on_ccd). Only when Jupiter is inside this
+# radius at the middle of the observation are the full CCD positions computed.
+# Jupiter on the CCD, including the 10-pixel pad used in get_jupiter_position, is at
+# most 1.02 deg from the pointing. Earth-centred and Chandra-centred directions to
+# Jupiter differ by about 0.01 deg, and Jupiter moves at most 0.242 deg/day, so 2 deg
+# covers Jupiter on the CCD at any time in an observation of up to about 8 days.
+quick_check_radius_deg = 2.0
+
 # Date range when jupiter vmag >= -2.0 (dim) and doesn't need to be checked.
 exclude_dates = [
     {"start": "2024:128:03:25:16.500", "stop": "2024:162:18:00:48.500"},
