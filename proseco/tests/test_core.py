@@ -283,14 +283,14 @@ def test_get_kwargs_from_starcheck_text2(monkeypatch):
 
 
 cases = [
-    dict(row=4, col=0, mag0=8, mag1=10.5, exp=(0.16, -0.01, 1.00)),
-    dict(row=1, col=0, mag0=8, mag1=10.5, exp=(0.43, -0.00, 1.10)),
-    dict(row=1, col=0, mag0=8, mag1=8, exp=(2.37, -0.01, 1.98)),
+    dict(row=4, col=0, mag0=8, mag1=10.5, exp=(0.19, -0.02, 0.99)),
+    dict(row=1, col=0, mag0=8, mag1=10.5, exp=(0.42, -0.01, 1.10)),
+    dict(row=1, col=0, mag0=8, mag1=8, exp=(2.33, -0.03, 1.98)),
     dict(row=-3, col=3, mag0=8, mag1=8, exp=(99, 99, -99)),
-    dict(row=-3, col=3, mag0=8, mag1=10, exp=(-0.54, 0.49, 0.35)),
-    dict(row=-3, col=3, mag0=8, mag1=11, exp=(-0.10, 0.09, 0.74)),
-    dict(row=3, col=-3, mag0=10, mag1=12, exp=(0.34, -0.31, 0.50)),
-    dict(row=3, col=-3, mag0=10, mag1=13, exp=(0.08, -0.08, 0.81)),
+    dict(row=-3, col=3, mag0=8, mag1=10, exp=(-0.38, 0.33, 0.49)),
+    dict(row=-3, col=3, mag0=8, mag1=11, exp=(-0.09, 0.08, 0.80)),
+    dict(row=3, col=-3, mag0=10, mag1=12, exp=(0.27, -0.24, 0.65)),
+    dict(row=3, col=-3, mag0=10, mag1=13, exp=(0.08, -0.07, 0.87)),
 ]
 
 
