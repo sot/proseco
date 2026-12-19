@@ -99,7 +99,7 @@ def run_all(out_root=Path("loads", "proseco")):
         "APR3018A",
     ]
     for load_name in load_names:
-        run_starcheck_proseco(load_name)
+        run_starcheck_proseco(load_name, out_root)
 
 
 def copy_load_products(load_name, out_root, load_root):
@@ -167,7 +167,7 @@ def update_products(load_name, out_root, orv_pickle=None):
         cats = {int(k): v for k, v in orvcats.items()}
         # It looks like the proseco pickle has catalogs for no-catalog
         # observations (dark cal), so trim those
-        extras = set(cats.keys()) - set([summ["obsid"] for summ in gs["summs"]])
+        extras = set(cats.keys()) - {summ["obsid"] for summ in gs["summs"]}
         for obs in extras:
             del cats[obs]
 
@@ -192,7 +192,7 @@ def run_starcheck(load_name, out_root):
         return
     print(f"Running starcheck in {load_dir}")
     with Ska.File.chdir(str(load_dir)):
-        subprocess.run(["bash", "/proj/sot/ska/bin/starcheck"])
+        subprocess.run(["bash", "/proj/sot/ska/bin/starcheck"], check=False)
 
 
 def get_starcheck_proseco_outputs(load_name, out_root="."):
